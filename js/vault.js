@@ -26,7 +26,6 @@ const safeUrl = u => {
 if (document.body.dataset.page === 'vault') {
   localStorage.removeItem('m3_lock');
 
-  // زرار إظهار وإخفاء الباسورد
   const togglePw = $('#togglePw');
   if (togglePw) {
     togglePw.addEventListener('click', () => {
@@ -35,7 +34,6 @@ if (document.body.dataset.page === 'vault') {
     });
   }
 
-  // زرار إظهار وإخفاء حاسبة الخصم
   const toggleVf = $('#toggleVf');
   if (toggleVf) {
     toggleVf.addEventListener('click', () => {
@@ -314,7 +312,7 @@ if (document.body.dataset.page === 'vault') {
       else if (ty === 'ref') el = h('select', {}, h('option', { value: '' }, o === 'main' ? '(مسار رئيسي)' : '— اختر المسار —'), REF.filter(r => o === 'all' || !r.parent).map(r => h('option', { value: r.id }, (r.parent ? '— ' : '') + r.title)));
       else if (ty === 'tool') el = h('input', { type: 'text', list: 'tl', maxlength: '60', placeholder: ph, dir: 'ltr' });
       else if (ty === 'check') el = h('input', { type: 'checkbox' });
-      else el = h('input', { type: ty === 'num' ? 'number' : 'text', step: 'any', maxlength: '500', placeholder: ph, dir: (ty === 'url' || n === 'code') ? 'ltr' : 'auto' });
+      else el = h('input', { type: ty === 'num' ? 'number' : 'text', step: 'any', maxlength: '500', placeholder: ph, dir: (ty === 'url' || ty === 'num' || n === 'code') ? 'ltr' : 'auto' });
 
       if (ty === 'check') el.checked = !!v;
       else if (ty === 'lines') el.value = (v || []).join('\n');
