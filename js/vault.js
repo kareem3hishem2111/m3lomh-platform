@@ -7,6 +7,7 @@ const h = (tag, a = {}, ...k) => { const e = document.createElement(tag); for (c
 const safeUrl = u => { if (!u) return ''; try { const x = new URL(u); if (x.protocol !== 'https:') throw 0; return x.href; } catch { throw new Error('URL must be https://'); } };
 
 if (document.body.dataset.page === 'vault') {
+  localStorage.removeItem('m3_lock');
   const KEY = 'm3_lock', lock = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { n: 0, until: 0 }; } catch { return { n: 0, until: 0 }; } };
   const S = (n, o) => [n, 'select', o];
   const SCHEMA = {
@@ -27,8 +28,15 @@ if (document.body.dataset.page === 'vault') {
   $('#lf').addEventListener('submit', async e => {
     e.preventDefault(); const L = lock(), now = Date.now();
     if (L.until > now) { $('#lmsg').textContent = `Locked. Wait ${Math.ceil((L.until - now) / 1000)}s`; return; }
-    try { await signInWithEmailAndPassword(auth, $('#em').value.trim(), $('#pw').value); localStorage.removeItem(KEY); $('#pw').value = ''; }
-    catch { L.n++; if (L.n >= 3) L.until = now + Math.min(3600, 30 * 2 ** (L.n - 3)) * 1000; localStorage.setItem(KEY, JSON.stringify(L)); $('#lmsg').textContent = 'Access denied' + (L.until > now ? ` — locked ${Math.ceil((L.until - now) / 1000)}s` : ''); }
+    try {
+      await signInWithEmailAndPassword(auth, $('#em').value.trim(), $('#pw').value);
+      localStorage.removeItem(KEY); $('#pw').value = ''; $('#lmsg').textContent = '';
+    } catch (err) {
+      L.n++; if (L.n >= 5) L.until = now + Math.min(300, 15 * 2 ** (L.n - 5)) * 1000;
+      localStorage.setItem(KEY, JSON.stringify(L));
+      const code = err?.code || err?.message || 'unknown_error';
+      $('#lmsg').textContent = `Error: ${code}` + (L.until > now ? ` — locked ${Math.ceil((L.until - now) / 1000)}s` : '');
+    }
   });
   $('#out').addEventListener('click', () => signOut(auth));
   const nz = (v, max = 1e9) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0; };
@@ -36,7 +44,7 @@ if (document.body.dataset.page === 'vault') {
   async function verifyTool() {
     const box = $('#vf'); box.replaceChildren(); let items = [];
     try { items = [...(await getDocs(collection(db, 'materials'))).docs, ...(await getDocs(collection(db, 'lessons'))).docs].map(d => d.data()).filter(x => x.paid); } catch { /* none */ }
-    const sel = h('select', {}, items.map((x, i) => h('option', { value: String(i) }, x.title || '?'))), inp = h('input', { placeholder: 'PROMO', maxlength: '30' }), out = h('pre', {}), b = h('button', {}, 'Verify');
+    const sel = h('select', {}, items.map((x, i) => h('option', { value: String(i) }, x.title || '?'))), inp = h('input', { placeholder: 'PROMO', maxlength: '30' }), out = h('pre', {}), b = h('button', { type: 'button' }, 'Verify');
     b.addEventListener('click', async () => {
       const it = items[Number(sel.value)]; if (!it) return; const m = moneyOf(it); let pct = 0, code = '-'; const v = inp.value.trim().toUpperCase();
       if (v) { try { const s = await getDoc(doc(db, 'promo_codes', v)); if (s.exists() && s.data().active) { pct = nz(s.data().discount, 100); code = v; } else code = v + ' (invalid)'; } catch { code = 'error'; } }
@@ -46,9 +54,11 @@ if (document.body.dataset.page === 'vault') {
   onAuthStateChanged(auth, async u => {
     if (!u) { $('#login').hidden = false; $('#panel').hidden = true; return; }
     try { await getDocs(query(collection(db, 'security_logs'), limit(1))); }
-    catch {
+    catch (err) {
       try { await addDoc(collection(db, 'security_logs'), { timestamp: serverTimestamp(), userAgent: cut(navigator.userAgent, 300), source: 'vault', username: cut(u.email, 100), type: 'unauthorized_vault_access' }); } catch { /* ignore */ }
-      await signOut(auth); $('#lmsg').textContent = 'Access denied'; return;
+      await signOut(auth);
+      $('#lmsg').textContent = `Firestore Error: ${err?.code || 'permission-denied'}`;
+      return;
     }
     $('#login').hidden = true; $('#panel').hidden = false; verifyTool(); draw();
   });
@@ -84,14 +94,14 @@ if (document.body.dataset.page === 'vault') {
       $('#ef').replaceChildren();
       const s = await getDocs(query(collection(db, 'security_logs'), orderBy('timestamp', 'desc'), limit(100)));
       tb.append(h('tr', {}, ['time', 'type', 'user', 'tz', 'screen', 'UA', ''].map(x => h('th', {}, x))));
-      s.docs.forEach(d => { const x = d.data(); tb.append(h('tr', {}, h('td', {}, x.timestamp?.toDate?.().toISOString() || ''), h('td', {}, x.type || ''), h('td', {}, x.username || ''), h('td', {}, x.timezone || ''), h('td', {}, x.screen || ''), h('td', {}, x.userAgent || ''), h('td', {}, h('button', { onclick: async () => { await deleteDoc(d.ref); draw(); } }, '🗑')))); });
+      s.docs.forEach(d => { const x = d.data(); tb.append(h('tr', {}, h('td', {}, x.timestamp?.toDate?.().toISOString() || ''), h('td', {}, x.type || ''), h('td', {}, x.username || ''), h('td', {}, x.timezone || ''), h('td', {}, x.screen || ''), h('td', {}, x.userAgent || ''), h('td', {}, h('button', { type: 'button', onclick: async () => { await deleteDoc(d.ref); draw(); } }, 'Delete')))); });
       return;
     }
     if (cur === 'site_settings') { const s = await getDoc(doc(db, 'site_settings', 'global')); editId = 'global'; form(s.exists() ? s.data() : {}); return; }
     if (!editId) form();
     const s = await getDocs(collection(db, cur));
     s.docs.forEach(d => { const x = d.data(); tb.append(h('tr', {}, h('td', {}, d.id), h('td', {}, x.title || (x.tool ? x.tool + ': ' + String(x.cmd || '').slice(0, 40) : x.discount !== undefined ? x.discount + '%' : '')), h('td', {},
-      h('button', { onclick: () => { editId = d.id; form(cur === 'promo_codes' ? { ...x, code: d.id } : x); scrollTo(0, 0); } }, '✎'), ' ',
-      h('button', { onclick: async () => { if (confirm('Delete?')) { await deleteDoc(d.ref); draw(); } } }, '🗑')))); });
+      h('button', { type: 'button', onclick: () => { editId = d.id; form(cur === 'promo_codes' ? { ...x, code: d.id } : x); scrollTo(0, 0); } }, 'Edit'), ' ',
+      h('button', { type: 'button', onclick: async () => { if (confirm('Delete?')) { await deleteDoc(d.ref); draw(); } } }, 'Delete')))); });
   }
 }
