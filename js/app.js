@@ -6,8 +6,39 @@ const dec = s => new DOMParser().parseFromString(s, 'text/html').body.textConten
 const clean = x => String(window.DOMPurify ? dec(DOMPurify.sanitize(String(x ?? ''), { ALLOWED_TAGS: [] })) : String(x ?? '').replace(/[<>]/g, ''));
 const safe = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : '#'; } catch { return '#'; } };
 const h = (tag, a = {}, ...k) => { const e = document.createElement(tag); for (const [n, v] of Object.entries(a)) n === 'class' ? e.className = v : n.startsWith('on') ? e.addEventListener(n.slice(2), v) : e.setAttribute(n, v); k.flat().forEach(c => e.append(c instanceof Node ? c : String(c))); return e; };
-const logo = $('#logo'); logo.addEventListener('error', () => { logo.src = 'assets/logo.png'; }, { once: true });
-$('#ddb').addEventListener('click', () => $('#dd').classList.toggle('open'));
+
+const svg = (d, cls = 'ico-sm') => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('class', cls); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none');
+  s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.8');
+  s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
+  d.forEach(([tag, attrs]) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    s.append(el);
+  });
+  return s;
+};
+const COPY_ICO = [['rect', { x: '9', y: '9', width: '13', height: '13', rx: '2' }], ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }]];
+const CHECK_ICO = [['polyline', { points: '20 6 9 17 4 12' }]];
+const TERM_ICO = [['polyline', { points: '4 17 10 11 4 5' }], ['line', { x1: '12', y1: '19', x2: '20', y2: '19' }]];
+const PLAY_ICO = [['polygon', { points: '5 3 19 12 5 21 5 3' }]];
+
+$('#ddb')?.addEventListener('click', e => { e.stopPropagation(); $('#dd')?.classList.toggle('open'); });
+document.addEventListener('click', e => { if (!$('#dd')?.contains(e.target)) $('#dd')?.classList.remove('open'); });
+const copyPhone = $('#copy-phone');
+if (copyPhone) {
+  copyPhone.addEventListener('click', async e => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText('01068441784');
+      copyPhone.classList.add('copied');
+      copyPhone.replaceChildren(svg(CHECK_ICO));
+      setTimeout(() => { copyPhone.classList.remove('copied'); copyPhone.replaceChildren(svg(COPY_ICO)); }, 1500);
+    } catch { /* ignore */ }
+  });
+}
+
 const lang = $('#lang'); lang.value = cur(); lang.addEventListener('change', () => { applyLang(lang.value); render(); }); applyLang(lang.value);
 
 const load = async c => { try { return (await getDocs(collection(db, c))).docs.map(d => ({ id: d.id, ...d.data() })); } catch { return []; } };
@@ -58,7 +89,7 @@ function buyBox(it) {
   const upd = () => { const k = (1 - m.d / 100) * (1 - pct / 100), f = m.fmt(m.num * k), tot = Math.round((1 - k) * 10000) / 100;
     fin.textContent = f;
     a.href = 'https://wa.me/201068441784?text=' + encodeURIComponent(`مرحباً M3LOMH، طلب جديد\nOrder ID: ${oid}\nالمنتج: ${clean(it.title)}\nرابط الصورة: ${safe(it.img) !== '#' ? safe(it.img) : 'لا يوجد'}\nالسعر الأصلي: ${m.fmt(m.num)}\nكود الخصم: ${code || 'لا يوجد'}\nنسبة الخصم: ${tot}%\nالسعر النهائي: ${f}`); };
-  const ap = h('button', {}, 'تطبيق'); ap.addEventListener('click', async () => { const v = inp.value.trim().toUpperCase(); msg.textContent = ''; pct = 0; code = '';
+  const ap = h('button', { type: 'button' }, 'تطبيق'); ap.addEventListener('click', async () => { const v = inp.value.trim().toUpperCase(); msg.textContent = ''; pct = 0; code = '';
     if (/^[A-Z0-9_-]{2,30}$/.test(v)) { try { const s = await getDoc(doc(db, 'promo_codes', v)); if (s.exists() && s.data().active) { pct = nz(s.data().discount, 100); code = v; } else msg.textContent = 'كود غير صالح'; } catch { msg.textContent = 'خطأ'; } } else msg.textContent = 'كود غير صالح'; upd(); }); upd();
   return h('div', {}, h('div', { class: 'row' }, inp, ap, msg), h('p', {}, 'السعر النهائي: ', fin), a);
 }
@@ -73,19 +104,19 @@ const st = { main: null, sub: 'all', cat: 'all', tool: null };
 const trs = () => TR.length ? TR : DEF_TR;
 function learn() {
   const T = trs(), mains = T.filter(x => !x.parent).sort((a, b) => (a.order || 0) - (b.order || 0)); if (!st.main || !mains.find(x => x.id === st.main)) st.main = mains[0]?.id;
-  $('#t-main').replaceChildren(...mains.map(m => h('button', { class: m.id === st.main ? 'on' : '', onclick: () => { st.main = m.id; st.sub = 'all'; learn(); } }, clean(m.title))));
+  $('#t-main').replaceChildren(...mains.map(m => h('button', { class: m.id === st.main ? 'on' : '', type: 'button', onclick: () => { st.main = m.id; st.sub = 'all'; learn(); } }, clean(m.title))));
   const subs = T.filter(x => x.parent === st.main).sort((a, b) => (a.order || 0) - (b.order || 0));
-  $('#t-sub').replaceChildren(...(subs.length ? [h('button', { class: st.sub === 'all' ? 'on' : '', onclick: () => { st.sub = 'all'; learn(); } }, t('all')), ...subs.map(s => h('button', { class: s.id === st.sub ? 'on' : '', onclick: () => { st.sub = s.id; learn(); } }, clean(s.title)))] : []));
+  $('#t-sub').replaceChildren(...(subs.length ? [h('button', { class: st.sub === 'all' ? 'on' : '', type: 'button', onclick: () => { st.sub = 'all'; learn(); } }, t('all')), ...subs.map(s => h('button', { class: s.id === st.sub ? 'on' : '', type: 'button', onclick: () => { st.sub = s.id; learn(); } }, clean(s.title)))] : []));
   const ids = st.sub === 'all' ? [st.main, ...subs.map(s => s.id)] : [st.sub], list = LS.filter(l => ids.includes(l.track));
-  $('#lessons').replaceChildren(...(list.length ? list.map(l => h('div', { class: 'card', onclick: () => lessonModal(l) }, h('b', {}, clean(l.title)), h('p', {}, clean(l.body).slice(0, 110)), badge(l), l.video ? h('span', { class: 'badge' }, '▶ Video') : '')) : [h('p', {}, 'لا توجد دروس في هذا القسم بعد.')]));
+  $('#lessons').replaceChildren(...(list.length ? list.map(l => h('div', { class: 'card', onclick: () => lessonModal(l) }, h('b', {}, clean(l.title)), h('p', {}, clean(l.body).slice(0, 110)), badge(l), l.video ? h('span', { class: 'badge' }, 'Video') : '')) : [h('p', {}, 'لا توجد دروس في هذا القسم بعد.')]));
 }
 function lessonModal(l) { const e = l.video ? embed(l.video) : null;
-  open(h('h2', {}, clean(l.title)), badge(l), e ? h('iframe', { src: e, allowfullscreen: '', referrerpolicy: 'no-referrer', sandbox: 'allow-scripts allow-same-origin allow-presentation', title: clean(l.title) }) : (l.video && safe(l.video) !== '#' ? h('a', { class: 'btn', href: safe(l.video), target: '_blank', rel: 'noopener noreferrer' }, '▶ مشاهدة الفيديو') : ''), h('p', { class: 'pre' }, clean(l.body)), l.paid ? buyBox(l) : ''); }
+  open(h('h2', {}, clean(l.title)), badge(l), e ? h('iframe', { src: e, allowfullscreen: '', referrerpolicy: 'no-referrer', sandbox: 'allow-scripts allow-same-origin allow-presentation', title: clean(l.title) }) : (l.video && safe(l.video) !== '#' ? h('a', { class: 'btn', href: safe(l.video), target: '_blank', rel: 'noopener noreferrer' }, svg(PLAY_ICO), 'مشاهدة الفيديو') : ''), h('p', { class: 'pre' }, clean(l.body)), l.paid ? buyBox(l) : ''); }
 
 // materials
 const CATS = [['all', t('all')], ['ai', 'AI Tools'], ['red', 'Cyber Security — Red Team'], ['blue', 'Cyber Security — Blue Team'], ['network', 'Network'], ['it', 'IT / General']];
 function mats() {
-  $('#t-mats').replaceChildren(...CATS.map(([k, n]) => h('button', { class: st.cat === k ? 'on' : '', onclick: () => { st.cat = k; mats(); } }, n)));
+  $('#t-mats').replaceChildren(...CATS.map(([k, n]) => h('button', { class: st.cat === k ? 'on' : '', type: 'button', onclick: () => { st.cat = k; mats(); } }, n)));
   const fav = m => imgOk(m.img) ? safe(m.img) : (imgOk(m.url) ? 'https://www.google.com/s2/favicons?sz=128&domain=' + new URL(safe(m.url)).hostname : 'assets/shield.png');
   $('#mats').replaceChildren(...MT.filter(m => st.cat === 'all' || m.cat === st.cat).map(m => h('div', { class: 'card', onclick: () => matModal(m, fav(m)) }, h('img', { class: 'th', src: fav(m), alt: '', loading: 'lazy' }), h('b', {}, clean(m.title)), h('div', {}, h('span', { class: 'badge' }, clean((CATS.find(c => c[0] === m.cat) || [0, m.cat])[1])), badge(m)), h('p', {}, clean(m.desc)))));
   if (!MT.length) $('#mats').replaceChildren(h('p', {}, 'لا توجد أدوات بعد.'));
@@ -96,10 +127,26 @@ function matModal(m, img) { open(h('img', { class: 'big', src: img, alt: '' }), 
 // commands
 function cmds() {
   const all = CM.length ? CM : DEF_CM, tools = [...new Set(all.map(c => clean(c.tool)))]; if (!st.tool || !tools.includes(st.tool)) st.tool = tools[0];
-  $('#t-cmds').replaceChildren(...tools.map(x => h('button', { class: x === st.tool ? 'on' : '', onclick: () => { st.tool = x; cmds(); } }, x)));
-  $('#cmds').replaceChildren(...all.filter(c => clean(c.tool) === st.tool).map(c => { const txt = clean(c.cmd), b = h('button', {}, t('copy'));
-    b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(txt); b.textContent = '✓'; setTimeout(() => { b.textContent = t('copy'); }, 1200); } catch { /* ignore */ } });
-    return h('div', { class: 'glass' }, h('pre', {}, txt), h('p', {}, clean(c.desc)), b); }));
+  $('#t-cmds').replaceChildren(...tools.map(x => h('button', { class: x === st.tool ? 'on' : '', type: 'button', onclick: () => { st.tool = x; cmds(); } }, x)));
+  $('#cmds').replaceChildren(...all.filter(c => clean(c.tool) === st.tool).map(c => {
+    const txt = clean(c.cmd), lbl = h('span', {}, t('copy')), icoBox = h('span', {}, svg(COPY_ICO));
+    const btn = h('button', { class: 'cmd-copy', type: 'button', title: 'نسخ الأمر' }, icoBox, lbl);
+    const doCopy = async () => {
+      try {
+        await navigator.clipboard.writeText(txt);
+        btn.classList.add('copied'); icoBox.replaceChildren(svg(CHECK_ICO)); lbl.textContent = 'تم النسخ';
+        setTimeout(() => { btn.classList.remove('copied'); icoBox.replaceChildren(svg(COPY_ICO)); lbl.textContent = t('copy'); }, 1500);
+      } catch { /* ignore */ }
+    };
+    btn.addEventListener('click', doCopy);
+    const pre = h('pre', { class: 'cmd-pre', title: 'اضغط لنسخ الأمر' }, txt);
+    pre.addEventListener('click', doCopy);
+    return h('div', { class: 'cmd-card' },
+      h('div', { class: 'cmd-head' }, h('span', { class: 'cmd-tool mono' }, svg(TERM_ICO), clean(c.tool)), btn),
+      pre,
+      c.desc ? h('p', { class: 'cmd-desc' }, clean(c.desc)) : ''
+    );
+  }));
 }
 
 function render() { learn(); mats(); cmds(); }
