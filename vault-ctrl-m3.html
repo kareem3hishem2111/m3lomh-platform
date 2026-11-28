@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com https://cdnjs.cloudflare.com https://www.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; object-src 'none'; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://www.google.com https://recaptcha.google.com; connect-src 'self' https://www.cisa.gov https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.google.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="assets/shield.png">
+<title>Console</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=JetBrains+Mono&family=Orbitron:wght@700&display=swap">
+<link rel="stylesheet" href="css/style.css"></head>
+<body data-theme="matrix" data-page="vault">
+<div class="login glass" id="login"><h2 class="orb">// ACCESS</h2>
+<form id="lf"><label for="em">Email</label><input id="em" type="email" autocomplete="username" class="w100" required><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" class="w100" required><p><button class="btn" type="submit">Login</button></p><p class="msg" id="lmsg"></p></form></div>
+<main id="panel" hidden><div class="row pad"><h2 class="orb grow">M3LOMH VAULT</h2><select id="col"></select><button id="out">Logout</button></div>
+<div class="glass" id="vf"></div>
+<div class="glass"><form id="ef" class="f"></form><p class="msg" id="emsg"></p></div>
+<div class="glass pad"><div id="tw"><table id="tbl"></table></div></div></main>
+<script type="module" src="js/vault.js"></script></body></html>

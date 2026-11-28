@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Replace ADMIN_UID_HERE with your UID from Firebase Authentication
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == 'ADMIN_UID_HERE';
+    }
+    function isShortString(v, max) {
+      return v is string && v.size() <= max;
+    }
+    function okStr(d, k, max) { return !(k in d) || isShortString(d[k], max); }
+    function okNum(d, k, max) { return !(k in d) || (d[k] is number && d[k] >= 0 && d[k] <= max); }
+    function okBool(d, k) { return !(k in d) || d[k] is bool; }
+
+    function validMaterial(d) {
+      return d.keys().hasAll(['title'])
+        && d.keys().hasOnly(['title','cat','kind','img','desc','details','usage','url','paid','price','discount'])
+        && isShortString(d.title, 120) && okStr(d,'cat',20) && okStr(d,'kind',20) && okStr(d,'img',500)
+        && okStr(d,'desc',600) && okStr(d,'details',5000) && okStr(d,'usage',5000) && okStr(d,'url',500)
+        && okBool(d,'paid') && okStr(d,'price',30) && okNum(d,'discount',100);
+    }
+    function validLesson(d) {
+      return d.keys().hasAll(['title','track'])
+        && d.keys().hasOnly(['track','title','body','video','paid','price'])
+        && isShortString(d.title, 160) && isShortString(d.track, 60) && okStr(d,'body',20000)
+        && okStr(d,'video',500) && okBool(d,'paid') && okStr(d,'price',30);
+    }
+    function validTrack(d) {
+      return d.keys().hasAll(['title'])
+        && d.keys().hasOnly(['title','parent','order'])
+        && isShortString(d.title, 80) && okStr(d,'parent',60) && okNum(d,'order',100000);
+    }
+    function validCommand(d) {
+      return d.keys().hasAll(['tool','cmd'])
+        && d.keys().hasOnly(['tool','cmd','desc'])
+        && isShortString(d.tool, 60) && isShortString(d.cmd, 2000) && okStr(d,'desc',1000);
+    }
+    function validPromo(d) {
+      return d.keys().hasAll(['discount','active'])
+        && d.keys().hasOnly(['discount','active'])
+        && d.discount is number && d.discount >= 0 && d.discount <= 100 && d.active is bool;
+    }
+    function validSettings(d) {
+      return d.keys().hasOnly(['theme']) && okStr(d,'theme',20);
+    }
+
+    match /materials/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validMaterial(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    match /lessons/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validLesson(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    match /tracks/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validTrack(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    match /commands/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validCommand(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    match /site_settings/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validSettings(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    // Visitors may fetch ONE code (get) but never list them
+    match /promo_codes/{code} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && validPromo(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    // Honeypot / audit log: public create-only with strict shape; admin read/delete
+    match /security_logs/{logId} {
+      allow create: if request.resource.data.keys().hasAll(['timestamp', 'userAgent', 'source'])
+                    && request.resource.data.keys().hasOnly(
+                         ['timestamp', 'userAgent', 'source', 'screen', 'timezone', 'username', 'type'])
+                    && request.resource.data.timestamp == request.time
+                    && isShortString(request.resource.data.userAgent, 300)
+                    && isShortString(request.resource.data.source, 50)
+                    && okStr(request.resource.data, 'screen', 30)
+                    && okStr(request.resource.data, 'timezone', 60)
+                    && okStr(request.resource.data, 'username', 100)
+                    && okStr(request.resource.data, 'type', 30);
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
