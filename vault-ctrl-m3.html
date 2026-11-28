@@ -1,16 +1,635 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com https://cdnjs.cloudflare.com https://www.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; object-src 'none'; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://www.google.com https://recaptcha.google.com; connect-src 'self' https://www.cisa.gov https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.google.com; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<link rel="icon" href="assets/shield.png">
-<title>Console</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=JetBrains+Mono&family=Orbitron:wght@700&display=swap">
-<link rel="stylesheet" href="css/style.css"></head>
-<body data-theme="matrix" data-page="vault">
-<div class="login glass" id="login"><h2 class="orb">// ACCESS</h2>
-<form id="lf"><label for="em">Email</label><input id="em" type="email" autocomplete="username" class="w100" required><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" class="w100" required><p><button class="btn" type="submit">Login</button></p><p class="msg" id="lmsg"></p></form></div>
-<main id="panel" hidden><div class="row pad"><h2 class="orb grow">M3LOMH VAULT</h2><select id="col"></select><button id="out">Logout</button></div>
-<div class="glass" id="vf"></div>
-<div class="glass"><form id="ef" class="f"></form><p class="msg" id="emsg"></p></div>
-<div class="glass pad"><div id="tw"><table id="tbl"></table></div></div></main>
-<script type="module" src="js/vault.js"></script></body></html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdnjs.cloudflare.com https://www.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.gstatic.com; base-uri 'self'; form-action 'self';">
+  <title>M3LOMH VAULT // لوحة الإدارة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-grid: rgba(56, 189, 248, 0.04);
+      --surface: #0d1424;
+      --surface-2: #121c32;
+      --border: rgba(56, 189, 248, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.38);
+      --primary: #0ea5e9;
+      --primary-hover: #38bdf8;
+      --accent: #22d3ee;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --success: #4ade80;
+      --danger: #f87171;
+      --warning: #fbbf24;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    [hidden] { display: none !important; }
+
+    /* شاشة تسجيل الدخول */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(13, 20, 36, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 30px rgba(14, 165, 233, 0.08);
+      backdrop-filter: blur(12px);
+    }
+
+    .login-brand {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .login-brand h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      direction: ltr;
+    }
+
+    .login-brand p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .login-field { margin-bottom: 16px; }
+    .login-field label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .pw-wrap { position: relative; }
+    .pw-toggle {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 4px 8px;
+    }
+    .pw-toggle:hover { color: var(--text); }
+
+    /* هيكل لوحة التحكم */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+
+    /* القائمة الجانبية */
+    .sidebar {
+      background: rgba(11, 17, 32, 0.96);
+      border-left: 1px solid var(--border);
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand-box {
+      padding: 12px 14px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(34, 211, 238, 0.04));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 1px;
+      color: var(--accent);
+      direction: ltr;
+    }
+
+    .brand-badge {
+      font-size: 0.75rem;
+      background: rgba(14, 165, 233, 0.2);
+      color: #7dd3fc;
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+
+    .nav-group-title {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 0 8px;
+      margin-bottom: 6px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: right;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: rgba(14, 165, 233, 0.15);
+      border-color: var(--border-strong);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+    }
+
+    .nav-btn .count-pill {
+      font-size: 0.75rem;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+      padding: 1px 8px;
+      border-radius: 99px;
+      min-width: 26px;
+      text-align: center;
+    }
+
+    .nav-btn.active .count-pill {
+      background: var(--primary);
+      color: #04101d;
+      font-weight: 800;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .side-action {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.18s;
+    }
+
+    .side-action:hover { border-color: var(--primary); color: var(--accent); }
+    .side-action.danger {
+      border-color: rgba(248, 113, 113, 0.3);
+      color: var(--danger);
+      background: rgba(248, 113, 113, 0.06);
+    }
+    .side-action.danger:hover { background: rgba(248, 113, 113, 0.15); }
+
+    /* منطقة العمل الرئيسية */
+    .main-area {
+      padding: 26px 30px;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .top-header h2 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .top-header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* كروت الإحصائيات */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-card span { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+    .stat-card strong { font-size: 1.35rem; font-weight: 800; color: var(--accent); }
+
+    /* الكروت العامة */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .card-header h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    /* الحقول والنماذج */
+    input, select, textarea {
+      width: 100%;
+      background: #080d19;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 10px 13px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.93rem;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
+    }
+
+    textarea { resize: vertical; min-height: 90px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-group.full { grid-column: 1 / -1; }
+
+    .field-group label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .check-card {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+      background: #080d19;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: auto;
+    }
+
+    .check-card input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .form-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    /* الأزرار */
+    .btn {
+      background: linear-gradient(135deg, var(--primary), #0284c7);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 22px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.18s;
+    }
+
+    .btn:hover {
+      background: linear-gradient(135deg, var(--primary-hover), var(--primary));
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover { color: #fff; border-color: var(--muted); }
+
+    .status-msg {
+      margin-top: 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      min-height: 22px;
+    }
+
+    /* الجدول والبحث */
+    .search-input {
+      max-width: 280px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: right;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    th {
+      background: #090f1d;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.84rem;
+    }
+
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(14, 165, 233, 0.16);
+      color: #7dd3fc;
+      margin-left: 4px;
+    }
+
+    .badge.paid { background: rgba(251, 191, 36, 0.16); color: var(--warning); }
+    .badge.free { background: rgba(74, 222, 128, 0.14); color: var(--success); }
+    .badge.off { background: rgba(248, 113, 113, 0.16); color: var(--danger); }
+
+    .tbl-actions {
+      display: flex;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn-sm {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-sm.edit:hover { border-color: var(--primary); color: var(--accent); }
+    .btn-sm.del { border-color: rgba(248, 113, 113, 0.3); color: var(--danger); }
+    .btn-sm.del:hover { background: rgba(248, 113, 113, 0.16); }
+
+    /* حاسبة الخصم */
+    .vf-row {
+      display: grid;
+      grid-template-columns: 1fr 220px auto;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    pre {
+      background: #080d19;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 960px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-left: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .nav-btn { width: auto; flex: 1 1 auto; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: 1fr; }
+      .vf-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-page="vault">
+
+  <!-- شاشة تسجيل الدخول -->
+  <div id="login" class="login-wrap">
+    <div class="login-card">
+      <div class="login-brand">
+        <h1>M3LOMH // VAULT</h1>
+        <p>بوابة إدارة المحتوى والأمان</p>
+      </div>
+      <form id="lf">
+        <div class="login-field">
+          <label for="em">البريد الإلكتروني</label>
+          <input id="em" type="email" autocomplete="username" required placeholder="admin@m3lomh.com" dir="ltr">
+        </div>
+        <div class="login-field">
+          <label for="pw">كلمة المرور</label>
+          <div class="pw-wrap">
+            <input id="pw" type="password" autocomplete="current-password" required placeholder="••••••••••••" dir="ltr">
+            <button type="button" id="togglePw" class="pw-toggle" title="إظهار / إخفاء">👁️</button>
+          </div>
+        </div>
+        <button type="submit" class="btn" style="width:100%; margin-top:6px;">تسجيل الدخول</button>
+        <p id="lmsg" class="status-msg" style="color: var(--danger); text-align:center;"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- لوحة التحكم الرئيسية -->
+  <div id="panel" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="brand-box">
+        <span class="brand-title">M3LOMH VAULT</span>
+        <span class="brand-badge">لوحة الإدارة</span>
+      </div>
+
+      <div>
+        <div class="nav-group-title">أقسام المنصة</div>
+        <nav id="nav" class="nav-list"></nav>
+        <select id="col" hidden></select>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" id="toggleVf" class="side-action">🧮 حاسبة الطلبات والخصم</button>
+        <a href="./index.html" target="_blank" rel="noopener" class="side-action">🌐 معاينة الموقع الرئيسي</a>
+        <button type="button" id="out" class="side-action danger">🚪 تسجيل الخروج</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="top-header">
+        <div>
+          <h2 id="secTitle">المسارات التعليمية</h2>
+          <p id="secDesc">إدارة المسارات الرئيسية والفرعية في المنصة</p>
+        </div>
+      </header>
+
+      <section id="stats" class="stats-grid"></section>
+
+      <!-- حاسبة الطلبات (تفتح وتتقفل من القائمة الجانبية) -->
+      <section id="vf" class="card" hidden></section>
+
+      <!-- كارت الإضافة والتعديل -->
+      <section id="editorCard" class="card">
+        <div class="card-header">
+          <h3 id="formTitle">➕ إضافة عنصر جديد</h3>
+        </div>
+        <form id="ef" class="form-grid"></form>
+        <div id="emsg" class="status-msg"></div>
+      </section>
+
+      <!-- كارت عرض البيانات -->
+      <section class="card">
+        <div class="card-header">
+          <h3 id="tblTitle">📋 العناصر المضافة</h3>
+          <input id="searchBox" class="search-input" type="search" placeholder="🔍 بحث سريع في القائمة...">
+        </div>
+        <div class="table-wrap">
+          <table id="tbl"></table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./js/vault.js?v=3"></script>
+</body>
+</html>
