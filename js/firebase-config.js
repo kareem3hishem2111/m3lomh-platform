@@ -3,7 +3,7 @@ import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.12.2/firebas
 import { getAuth } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAwJrSpk0fTJZHIA56m77tYPSyb9-lBT6M",
+  apiKey: "AIzaSyCPUyI84j-Bl2NtyD5kPop70U-rFDaRGM8",
   authDomain: "m3lomh-cyber.firebaseapp.com",
   projectId: "m3lomh-cyber",
   storageBucket: "m3lomh-cyber.firebasestorage.app",
